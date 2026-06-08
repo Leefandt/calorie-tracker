@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>热量追踪 · 体重管理</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- ====== 页面1：个人资料 ====== -->
+        <section class="page" id="page-profile">
+            <header class="page-header">
+                <h1>👤 个人资料</h1>
+                <p class="page-subtitle">管理你和家人的身体数据</p>
+            </header>
+
+            <!-- 用户切换 -->
+            <div class="card user-switcher-card">
+                <div class="user-switch-row">
+                    <label>当前用户</label>
+                    <select id="userSelect"></select>
+                    <button class="btn-icon" id="addUserBtn" title="添加用户">＋</button>
+                    <button class="btn-icon btn-icon-danger" id="deleteUserBtn" title="删除当前用户" style="display:none;">🗑</button>
+                </div>
+            </div>
+
+            <!-- 身体数据 -->
+            <div class="card profile-card">
+                <h3>📋 身体数据</h3>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>姓名</label>
+                        <input type="text" id="profileName" placeholder="如：我 / 爸爸 / 妈妈" />
+                    </div>
+                    <div class="form-group">
+                        <label>性别</label>
+                        <select id="profileGender">
+                            <option value="male">男性</option>
+                            <option value="female">女性</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>身高 (cm)</label>
+                        <input type="number" id="profileHeight" placeholder="170" min="50" max="250" />
+                    </div>
+                    <div class="form-group">
+                        <label>体重 (kg)</label>
+                        <input type="number" id="profileWeight" placeholder="65" min="20" max="300" step="0.1" />
+                    </div>
+                    <div class="form-group">
+                        <label>年龄</label>
+                        <input type="number" id="profileAge" placeholder="25" min="1" max="120" />
+                    </div>
+                    <div class="form-group">
+                        <label>每日热量目标</label>
+                        <input type="number" id="profileTarget" placeholder="2000" min="500" max="10000" step="50" />
+                    </div>
+                </div>
+                <button class="btn-primary btn-full" id="saveProfileBtn">💾 保存资料</button>
+            </div>
+
+            <!-- BMR / TDEE 结果 -->
+            <div class="card result-card" id="bmrCard" style="display:none;">
+                <h3>🔥 基础代谢估算</h3>
+                <div class="stat-row">
+                    <div class="stat-item">
+                        <span class="stat-value" id="bmrValue">0</span>
+                        <span class="stat-label">基础代谢 (BMR)<br><small>千卡/天</small></span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-value" id="tdeeValue">0</span>
+                        <span class="stat-label">每日消耗 (TDEE)<br><small>千卡/天</small></span>
+                    </div>
+                </div>
+                <p class="hint-text">TDEE = BMR × 活动系数，可前往"运动"页面设置活动水平</p>
+            </div>
+        </section>
+
+        <!-- ====== 页面2：饮食记录 ====== -->
+        <section class="page" id="page-food" style="display:none;">
+            <header class="page-header">
+                <h1>🍽️ 饮食记录</h1>
+                <p class="page-subtitle" id="foodDateDisplay"></p>
+            </header>
+
+            <!-- 热量总览 -->
+            <div class="card summary-card">
+                <div class="calorie-ring">
+                    <svg viewBox="0 0 120 120" class="ring-svg">
+                        <circle cx="60" cy="60" r="52" class="ring-bg" />
+                        <circle cx="60" cy="60" r="52" class="ring-progress" id="ringProgress" />
+                    </svg>
+                    <div class="ring-content">
+                        <span class="calorie-current" id="calorieCurrent">0</span>
+                        <span class="calorie-unit">千卡</span>
+                        <span class="calorie-target" id="calorieTarget">/ 2000 目标</span>
+                    </div>
+                </div>
+                <div class="meal-breakdown">
+                    <div class="breakdown-item breakfast"><span class="meal-icon">🌅</span><span class="meal-name">早餐</span><span class="meal-calories" id="breakfastCal">0 千卡</span></div>
+                    <div class="breakdown-item lunch"><span class="meal-icon">☀️</span><span class="meal-name">午餐</span><span class="meal-calories" id="lunchCal">0 千卡</span></div>
+                    <div class="breakdown-item dinner"><span class="meal-icon">🌙</span><span class="meal-name">晚餐</span><span class="meal-calories" id="dinnerCal">0 千卡</span></div>
+                    <div class="breakdown-item snack"><span class="meal-icon">🍪</span><span class="meal-name">加餐</span><span class="meal-calories" id="snackCal">0 千卡</span></div>
+                </div>
+            </div>
+
+            <!-- 添加食物 -->
+            <div class="card add-food-card">
+                <h3>➕ 添加食物</h3>
+                <div class="food-input-row">
+                    <div class="search-wrapper">
+                        <input type="text" id="foodSearch" placeholder="搜索食物名称..." autocomplete="off" />
+                        <div class="search-dropdown" id="searchDropdown"></div>
+                    </div>
+                    <select id="mealType">
+                        <option value="breakfast">早餐</option>
+                        <option value="lunch">午餐</option>
+                        <option value="dinner">晚餐</option>
+                        <option value="snack">加餐</option>
+                    </select>
+                    <button id="addFoodBtn" class="btn-primary">添加</button>
+                </div>
+                <div class="serving-selector" id="servingSelector" style="display:none;">
+                    <div class="serving-label">📏 吃了多少？</div>
+                    <div class="serving-chips" id="servingChips"></div>
+                    <div class="custom-gram-row" id="customGramRow" style="display:none;">
+                        <input type="number" id="customGrams" placeholder="输入克数" min="1" step="10" />
+                        <span class="gram-unit">g</span>
+                    </div>
+                    <div class="selected-serving-info" id="selectedServingInfo"></div>
+                </div>
+                <div class="custom-food-toggle">
+                    <span>找不到？</span>
+                    <button class="btn-link" id="showCustomForm">手动输入</button>
+                </div>
+                <div class="custom-food-form" id="customFoodForm" style="display:none;">
+                    <div class="custom-row">
+                        <input type="text" id="customFoodName" placeholder="名称" />
+                        <input type="number" id="customFoodCal" placeholder="千卡/100g" />
+                        <input type="number" id="customFoodGrams" placeholder="重量g" value="100" />
+                        <button class="btn-primary btn-sm" id="addCustomFoodBtn">添加</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 已吃食物列表（可滚动） -->
+            <div class="card food-list-card">
+                <h3>📝 今日已吃 <span id="foodCount">0</span> 种</h3>
+                <div class="food-list-scroll" id="foodListScroll">
+                    <div class="food-list" id="foodList">
+                        <div class="empty-state-sm">🥗 还没有记录今天的食物</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 营养分析 -->
+            <div class="card nutrition-card" id="nutritionCard" style="display:none;">
+                <h3>📊 营养分析</h3>
+                <div class="nutrition-grid">
+                    <div class="nutrition-item"><span class="nutrition-label">碳水</span><div class="nutrition-bar"><div class="nutrition-fill carb-fill" id="carbBar"></div></div><span class="nutrition-value" id="carbValue">0g</span></div>
+                    <div class="nutrition-item"><span class="nutrition-label">蛋白质</span><div class="nutrition-bar"><div class="nutrition-fill protein-fill" id="proteinBar"></div></div><span class="nutrition-value" id="proteinValue">0g</span></div>
+                    <div class="nutrition-item"><span class="nutrition-label">脂肪</span><div class="nutrition-bar"><div class="nutrition-fill fat-fill" id="fatBar"></div></div><span class="nutrition-value" id="fatValue">0g</span></div>
+                </div>
+            </div>
+
+            <div class="card" style="text-align:center;">
+                <button class="btn-outline btn-sm" id="resetFoodBtn">🔄 重置今日记录</button>
+            </div>
+        </section>
+
+        <!-- ====== 页面3：运动记录 ====== -->
+        <section class="page" id="page-activity" style="display:none;">
+            <header class="page-header">
+                <h1>🏃 今日运动</h1>
+                <p class="page-subtitle" id="activityDateDisplay"></p>
+            </header>
+
+            <!-- 活动水平 -->
+            <div class="card">
+                <h3>🚶 日常活动水平</h3>
+                <p class="hint-text">选一个最能描述你今天活动的选项</p>
+                <div class="activity-options" id="activityLevelOptions">
+                    <button class="activity-card" data-level="sedentary">
+                        <span class="activity-icon">🛋️</span>
+                        <span class="activity-title">几乎没动</span>
+                        <span class="activity-desc">全天坐着 / 躺着</span>
+                    </button>
+                    <button class="activity-card" data-level="light">
+                        <span class="activity-icon">🚶</span>
+                        <span class="activity-title">轻度活动</span>
+                        <span class="activity-desc">少量步行 / 家务</span>
+                    </button>
+                    <button class="activity-card" data-level="moderate">
+                        <span class="activity-icon">🏃</span>
+                        <span class="activity-title">中等活动</span>
+                        <span class="activity-desc">经常走动 / 站立工作</span>
+                    </button>
+                    <button class="activity-card" data-level="active">
+                        <span class="activity-icon">💪</span>
+                        <span class="activity-title">活跃</span>
+                        <span class="activity-desc">大量走动 / 体力劳动</span>
+                    </button>
+                    <button class="activity-card" data-level="very_active">
+                        <span class="activity-icon">🔥</span>
+                        <span class="activity-title">非常活跃</span>
+                        <span class="activity-desc">高强度运动 / 训练</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 额外运动 -->
+            <div class="card">
+                <h3>🏋️ 额外运动 (可选)</h3>
+                <p class="hint-text">今天专门做了哪些运动？</p>
+                <div class="exercise-chips" id="exerciseChips">
+                    <button class="exercise-chip" data-exercise="none" data-min="0">😴 没有额外运动</button>
+                    <button class="exercise-chip" data-exercise="walk" data-min="30">🚶 散步 30分钟</button>
+                    <button class="exercise-chip" data-exercise="walk" data-min="60">🚶 快走 1小时</button>
+                    <button class="exercise-chip" data-exercise="run" data-min="30">🏃 跑步 30分钟</button>
+                    <button class="exercise-chip" data-exercise="run" data-min="60">🏃 跑步 1小时</button>
+                    <button class="exercise-chip" data-exercise="gym" data-min="45">💪 健身房 45分钟</button>
+                    <button class="exercise-chip" data-exercise="gym" data-min="90">💪 健身房 1.5小时</button>
+                    <button class="exercise-chip" data-exercise="swim" data-min="30">🏊 游泳 30分钟</button>
+                    <button class="exercise-chip" data-exercise="swim" data-min="60">🏊 游泳 1小时</button>
+                    <button class="exercise-chip" data-exercise="bike" data-min="30">🚴 骑行 30分钟</button>
+                    <button class="exercise-chip" data-exercise="bike" data-min="60">🚴 骑行 1小时</button>
+                    <button class="exercise-chip" data-exercise="yoga" data-min="60">🧘 瑜伽 1小时</button>
+                    <button class="exercise-chip" data-exercise="hiit" data-min="20">⚡ HIIT 20分钟</button>
+                </div>
+                <div class="custom-exercise-row">
+                    <span>自定义：</span>
+                    <input type="number" id="customExerciseMin" placeholder="分钟" min="1" max="600" style="width:70px;" />
+                    <span>分钟</span>
+                    <select id="customExerciseType">
+                        <option value="walk">散步</option>
+                        <option value="run">跑步</option>
+                        <option value="gym">健身</option>
+                        <option value="swim">游泳</option>
+                        <option value="bike">骑行</option>
+                        <option value="yoga">瑜伽</option>
+                        <option value="hiit">HIIT</option>
+                    </select>
+                    <button class="btn-primary btn-sm" id="addCustomExercise">应用</button>
+                </div>
+            </div>
+
+            <!-- 今日能量平衡小结 -->
+            <div class="card result-card" id="balanceCard">
+                <h3>⚖️ 今日能量平衡</h3>
+                <div class="stat-row balance-stats">
+                    <div class="stat-item">
+                        <span class="stat-value" id="balanceIntake">0</span>
+                        <span class="stat-label">摄入<br><small>千卡</small></span>
+                    </div>
+                    <div class="stat-item stat-minus">
+                        <span class="stat-value" id="balanceTdee">0</span>
+                        <span class="stat-label">消耗<br><small>千卡</small></span>
+                    </div>
+                    <div class="stat-item" id="balanceResultItem">
+                        <span class="stat-value" id="balanceNet">0</span>
+                        <span class="stat-label" id="balanceNetLabel">差额<br><small>千卡</small></span>
+                    </div>
+                </div>
+                <div class="balance-message" id="balanceMessage"></div>
+            </div>
+        </section>
+
+        <!-- ====== 页面4：趋势预测 ====== -->
+        <section class="page" id="page-trend" style="display:none;">
+            <header class="page-header">
+                <h1>📊 趋势预测</h1>
+                <p class="page-subtitle">以今天为基准，预测未来体重变化</p>
+            </header>
+
+            <!-- 当前状态 -->
+            <div class="card">
+                <h3>📋 当前状态</h3>
+                <div class="current-state">
+                    <div class="current-state-item">
+                        <span class="cs-label">当前体重</span>
+                        <span class="cs-value" id="trendCurrentWeight">-- kg</span>
+                    </div>
+                    <div class="current-state-item">
+                        <span class="cs-label">日均热量差</span>
+                        <span class="cs-value" id="trendDailyDiff">0 千卡</span>
+                    </div>
+                    <div class="current-state-item">
+                        <span class="cs-label">趋势方向</span>
+                        <span class="cs-value" id="trendDirection">--</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 体重变化预测 -->
+            <div class="card result-card">
+                <h3>📈 如果保持今天的模式...</h3>
+                <div class="projection-timeline">
+                    <div class="projection-point">
+                        <span class="proj-time">1 周后</span>
+                        <span class="proj-weight" id="proj1Week">-- kg</span>
+                        <span class="proj-change" id="proj1WeekChange"></span>
+                    </div>
+                    <div class="proj-arrow">→</div>
+                    <div class="projection-point">
+                        <span class="proj-time">2 周后</span>
+                        <span class="proj-weight" id="proj2Week">-- kg</span>
+                        <span class="proj-change" id="proj2WeekChange"></span>
+                    </div>
+                    <div class="proj-arrow">→</div>
+                    <div class="projection-point">
+                        <span class="proj-time">1 个月后</span>
+                        <span class="proj-weight proj-highlight" id="proj1Month">-- kg</span>
+                        <span class="proj-change" id="proj1MonthChange"></span>
+                    </div>
+                    <div class="proj-arrow">→</div>
+                    <div class="projection-point">
+                        <span class="proj-time">3 个月后</span>
+                        <span class="proj-weight" id="proj3Month">-- kg</span>
+                        <span class="proj-change" id="proj3MonthChange"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 可视化进度条 -->
+            <div class="card result-card">
+                <h3>📐 30天体重视觉化</h3>
+                <div class="weight-bar-chart" id="weightBarChart"></div>
+                <div class="weight-bar-legend">
+                    <span id="weightBarStart">-- kg (今天)</span>
+                    <span id="weightBarEnd">-- kg (30天后)</span>
+                </div>
+            </div>
+
+            <!-- 建议 -->
+            <div class="card" id="adviceCard">
+                <h3>💡 个性化建议</h3>
+                <div class="advice-content" id="adviceContent"></div>
+            </div>
+        </section>
+
+        <!-- ====== 底部导航 ====== -->
+        <nav class="bottom-nav">
+            <button class="nav-item active" data-page="profile">
+                <span class="nav-icon">👤</span>
+                <span class="nav-label">我的</span>
+            </button>
+            <button class="nav-item" data-page="food">
+                <span class="nav-icon">🍽️</span>
+                <span class="nav-label">饮食</span>
+            </button>
+            <button class="nav-item" data-page="activity">
+                <span class="nav-icon">🏃</span>
+                <span class="nav-label">运动</span>
+            </button>
+            <button class="nav-item" data-page="trend">
+                <span class="nav-icon">📊</span>
+                <span class="nav-label">趋势</span>
+            </button>
+        </nav>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
